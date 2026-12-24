@@ -1,3 +1,14 @@
+## [2.0.0-dev.1](https://github.com/fynnaly/morphe-patches/compare/v1.1.0-dev.12...v2.0.0-dev.1) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* bundle scope expands from a single app to two
+supported apps; version moves to 2.0.0.
+
+### ✨ New Features
+
+* support Al-Quran Indonesia alongside 20 Minutes Till Dawn ([ff0e1ea](https://github.com/fynnaly/morphe-patches/commit/ff0e1ea2452e06fdb17901ab0ec84c3227c75c51))
+
 ## [1.1.0-dev.12](https://github.com/fynnaly/morphe-patches/compare/v1.1.0-dev.11...v1.1.0-dev.12) (2026-12-24)
 
 ### 🐛 Bug Fixes
