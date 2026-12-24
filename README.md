@@ -11,7 +11,7 @@ Personal collection of Morphe patches, maintained by [Fynnaly](https://github.co
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.0.0-dev.1](https://github.com/fynnaly/morphe-patches/releases/tag/v2.0.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+> **[v2.0.0](https://github.com/fynnaly/morphe-patches/releases/tag/v2.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
 <details open>
 <summary>📦 Al-Quran Indonesia&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
