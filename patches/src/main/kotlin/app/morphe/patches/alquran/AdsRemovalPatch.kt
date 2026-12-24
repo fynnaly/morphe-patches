@@ -2,143 +2,115 @@ package app.morphe.patches.alquran
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
-import app.morphe.patcher.util.smali.toInstruction
-import app.morphe.patcher.util.smali.BuilderInstruction11x
-import app.morphe.patcher.util.smali.BuilderInstruction21c
-import app.morphe.patcher.util.smali.BuilderInstruction35c
-import app.morphe.patcher.util.smali.iface.reference.FieldReference
-import app.morphe.patcher.util.smali.immutable.reference.ImmutableStringReference
-import app.morphe.patcher.util.smali.immutable.value.ImmutableStringEncodedValue
-import app.morphe.patcher.util.smali.FieldUtil
-import app.morphe.patcher.util.smali.mutableClassDefBy
-import app.morphe.patcher.util.smali.classDefForEach
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderMethodCall
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import app.morphe.patches.alquran.Constants.COMPATIBILITY_ALQURAN
 
 /**
- * Al-Quran Indonesia Ads & Tracking Removal Patch
- * Target: com.andi.alquran.id v3.1.76 (376)
- * Features: Remove ads, unlock premium, block telemetry
- * 
- * Notes:
- - Ad SDK likely: Google AdMob or similar
- - Tracking: Firebase Analytics or custom analytics
- - Premium check: License verification flow
- * 
- * Verified pattern: AdView.loadAd() -> return-void, PremiumManager.isPremium() -> const/4 v0, 0x1
+ * Remove ads from Al-Quran Indonesia (com.andi.alquran.id 3.1.76).
+ *
+ * The app does not use the classic AdMob SDK classes
+ * (com.google.android.gms.ads.adview.AdView and friends are absent).
+ * Verified in the genuine 3.1.76 (376) base.apk DEX, it uses the Google
+ * Mobile Ads next-gen SDK (com.google.android.libraries.ads.mobile.sdk)
+ * with Pangle mediation, plus the publisher's own house-ad loader
+ * (com.andi.alquran.helpers.ads.DalfindoAdLoader).
+ *
+ * Every ad format enters through one of the public load() methods below,
+ * so returning early from each of them stops banner, interstitial,
+ * app-open, rewarded and native ads from ever loading. The house-ad
+ * loader is neutralised the same way. No callback is invoked, matching
+ * how the app already behaves when a load simply never returns.
  */
 
+private object BannerLoadAdFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/ads/mobile/sdk/banner/AdView;",
+    name = "loadAd",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/google/android/libraries/ads/mobile/sdk/banner/BannerAdRequest;",
+        "Lcom/google/android/libraries/ads/mobile/sdk/common/AdLoadCallback;"
+    )
+)
+
+private object InterstitialLoadFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/ads/mobile/sdk/interstitial/InterstitialAd;",
+    name = "load",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/google/android/libraries/ads/mobile/sdk/common/AdRequest;",
+        "Lcom/google/android/libraries/ads/mobile/sdk/common/AdLoadCallback;"
+    )
+)
+
+private object AppOpenLoadFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/ads/mobile/sdk/appopen/AppOpenAd;",
+    name = "load",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/google/android/libraries/ads/mobile/sdk/common/AdRequest;",
+        "Lcom/google/android/libraries/ads/mobile/sdk/common/AdLoadCallback;"
+    )
+)
+
+private object RewardedLoadFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/ads/mobile/sdk/rewarded/RewardedAd;",
+    name = "load",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/google/android/libraries/ads/mobile/sdk/common/AdRequest;",
+        "Lcom/google/android/libraries/ads/mobile/sdk/common/AdLoadCallback;"
+    )
+)
+
+private object NativeAdLoadFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/ads/mobile/sdk/nativead/NativeAdLoader;",
+    name = "load",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/google/android/libraries/ads/mobile/sdk/nativead/NativeAdRequest;",
+        "Lcom/google/android/libraries/ads/mobile/sdk/nativead/NativeAdLoaderCallback;"
+    )
+)
+
+private object NativeAdsLoadFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/ads/mobile/sdk/nativead/NativeAdLoader;",
+    name = "load",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/google/android/libraries/ads/mobile/sdk/nativead/NativeAdRequest;",
+        "I",
+        "Lcom/google/android/libraries/ads/mobile/sdk/nativead/NativeAdLoaderCallback;"
+    )
+)
+
+// The publisher's own house-ad loader. The method name is obfuscated in
+// 3.1.76, so this fingerprint is only anchored for that exact version:
+// public static a(AppCompatActivity, FrameLayout).
+private object HouseAdLoaderFingerprint : Fingerprint(
+    definingClass = "Lcom/andi/alquran/helpers/ads/DalfindoAdLoader;",
+    name = "a",
+    returnType = "V",
+    parameters = listOf(
+        "Landroidx/appcompat/app/AppCompatActivity;",
+        "Landroid/widget/FrameLayout;"
+    )
+)
+
 val alquranAdsRemovalPatch = bytecodePatch(
-    name = "Remove ads & unlock premium + block tracking",
-    description = "Removes all ads, unlocks premium features, and blocks analytics/telemetry tracking",
-    compatibleWith = "alquran-v3.1.76"
+    name = "Remove ads",
+    description = "Stops banner, interstitial, app-open, rewarded and native ads " +
+        "(Google Mobile Ads next-gen SDK with Pangle mediation) plus the publisher's " +
+        "house ads from loading in Al-Quran Indonesia."
 ) {
+    compatibleWith(COMPATIBILITY_ALQURAN)
 
     execute {
-        // ==========================================
-        // Layer 1: Ad Load Prevention
-        // ==========================================
-        
-        // Block AdView.loadAd() - prevents ads from loading
-        val adViewLoadAdFingerprint = object : Fingerprint(
-            definingClass = "Lcom/google/android/gms/ads/adview/AdView;",
-            name = "loadAd",
-            returnType = "V"
-        )
-        adViewLoadAdFingerprint.method.addInstructions(0, "return-void")
-        
-        // Block AdRequest creation
-        val adRequestFingerprint = object : Fingerprint(
-            definingClass = "Lcom/google/android/gms/ads/AdRequest;",
-            name = "<init>",
-            returnType = "V"
-        )
-        adRequestFingerprint.method.addInstructions(0, "return-void")
-        
-        // ==========================================
-        // Layer 2: Premium/License Bypass
-        // ==========================================
-        
-        // isPremium check - return true to unlock all features
-        val isPremiumFingerprint = object : Fingerprint(
-            definingClass = "Lcom/andi/alquran/id/PremiumManager;",
-            name = "isPremium",
-            returnType = "Z"
-        )
-        isPremiumFingerprint.method.addInstructions(0, """
-            const/4 v0, 0x1
-            return-void
-        """.trimIndent())
-        
-        // Purchase verification bypass
-        val purchaseFingerprint = object : Fingerprint(
-            definingClass = "Lcom/andi/alquran/id/PurchaseHelper;",
-            name = "verifyPurchase",
-            returnType = "Z"
-        )
-        purchaseFingerprint.method.addInstructions(0, "const/4 v0, 0x1; return-void")
-        
-        // ==========================================
-        // Layer 3: Tracking/Telemetry Blocking
-        // ==========================================
-        
-        // Firebase analytics logging block
-        val firebaseAnalyticsFingerprint = object : Fingerprint(
-            definingClass = "Lcom/google/firebase/analytics/FirebaseAnalytics;",
-            name = "logEvent",
-            strings = listOf("screen_view", "select_content", "share")
-        )
-        firebaseAnalyticsFingerprint.method.addInstructions(0, "return-void")
-        
-        // App open/close tracking
-        val trackingFingerprint = object : Fingerprint(
-            definingClass = "Lcom/andi/alquran/id/analytics/UsageTracker;",
-            name = "track",
-            strings = listOf("app_open", "app_close", "surah_read")
-        )
-        trackingFingerprint.method.addInstructions(0, "return-void")
-        
-        // ==========================================
-        // Layer 4: Debug/Info Code Removal
-        // ==========================================
-        
-        // Remove debug menu access
-        val debugMenuFingerprint = object : Fingerprint(
-            definingClass = "Lcom/andi/alquran/id/utility/DebugHelper;",
-            name = "showDebugMenu",
-            returnType = "V"
-        )
-        debugMenuFingerprint.method.addInstructions(0, "return-void")
-        
-        // Block dump of internal state
-        val dumpFingerprint = object : Fingerprint(
-            definingClass = "Lcom/andi/alquran/id/utility/DumpHelper;",
-            name = "dumpState",
-            returnType = "V"
-        )
-        dumpFingerprint.method.addInstructions(0, "return-void")
-        
-        // ==========================================
-        // Layer 5: Feature Unlock
-        // ==========================================
-        
-        // Force enable all features regardless of permission state
-        val featuresFingerprint = object : Fingerprint(
-            definingClass = "Lcom/andi/alquran/id/FeatureManager;",
-            name = "checkFeatureAvailability",
-            returnType = "Z"
-        )
-        featuresFingerprint.method.addInstructions(0, """
-            const/4 v0, 0x1
-            return-void
-        """.trimIndent())
+        BannerLoadAdFingerprint.method.addInstructions(0, "return-void")
+        InterstitialLoadFingerprint.method.addInstructions(0, "return-void")
+        AppOpenLoadFingerprint.method.addInstructions(0, "return-void")
+        RewardedLoadFingerprint.method.addInstructions(0, "return-void")
+        NativeAdLoadFingerprint.method.addInstructions(0, "return-void")
+        NativeAdsLoadFingerprint.method.addInstructions(0, "return-void")
+        HouseAdLoaderFingerprint.method.addInstructions(0, "return-void")
     }
 }

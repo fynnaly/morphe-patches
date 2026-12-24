@@ -22,19 +22,4 @@ object Constants {
             ),
         )
     )
-
-    val COMPATIBILITY_ALQURAN = Compatibility(
-        name = "Al-Quran Indonesia",
-        description = "Al-Quran digital dengan terjemahan Indonesia (Andi Al-Quran)",
-        packageName = "com.andi.alquran.id",
-        apkFileType = ApkFileType.APK,
-        appIconColor = 0x6B46C1,
-        signatures = setOf(),
-        targets = listOf(
-            AppTarget(
-                version = "3.1.76",
-                description = "Verified on APK v3.1.76 (376), arm64-v8a, SDK 28, 24 languages"
-            ),
-        )
-    )
 }
