@@ -11,7 +11,23 @@ Personal collection of Morphe patches, maintained by [Fynnaly](https://github.co
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.0-dev.11](https://github.com/fynnaly/morphe-patches/releases/tag/v1.1.0-dev.11)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.1.0-dev.12](https://github.com/fynnaly/morphe-patches/releases/tag/v1.1.0-dev.12)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+<details open>
+<summary>📦 Al-Quran Indonesia&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.1.76 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block analytics tracking](#block-analytics-tracking) | Blocks Firebase Analytics event, screen, user-id and user-property reporting in Al-Quran Indonesia. |  |
+| [Remove ads](#remove-ads) | Stops banner, interstitial, app-open, rewarded and native ads (Google Mobile Ads next-gen SDK with Pangle mediation) plus the publisher's house ads from loading in Al-Quran Indonesia. |  |
+
+</details>
+
 <details open>
 <summary>📦 20 Minutes Till Dawn&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
