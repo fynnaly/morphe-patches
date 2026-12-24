@@ -1,3 +1,13 @@
+## [1.1.0-dev.12](https://github.com/fynnaly/morphe-patches/compare/v1.1.0-dev.11...v1.1.0-dev.12) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* make Al-Quran ads and tracking patches compile and match 3.1.76 ([3e38553](https://github.com/fynnaly/morphe-patches/commit/3e3855315d170de3589aa6662c4efe020e3b77fd))
+
+### ✨ New Features
+
+* add Al-Quran Indonesia patch suite - ads removal, premium unlock, and tracking blocker for com.andi.alquran.id v3.1.76 ([bb26520](https://github.com/fynnaly/morphe-patches/commit/bb265206cae0362d7a51fee3b35d8bd94fa41310))
+
 ## [1.1.0-dev.11](https://github.com/fynnaly/morphe-patches/compare/v1.1.0-dev.10...v1.1.0-dev.11) (2026-12-24)
 
 ### 🐛 Bug Fixes
